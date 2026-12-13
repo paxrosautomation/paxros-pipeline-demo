@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paxros Pipeline (Demo)</title>
+<meta name="claude:search" content="A demo copy of a small sales pipeline tracker for a consulting firm. Browse sample firms by stage, see follow-ups due today, log touches, and view upcoming networking events. All names and numbers are made up. Looks like a lightweight CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f5f8; --surface:#ffffff; --sunk:#eceef3; --line:#dfe2e8; --ink:#111827; --muted:#565e6e;
+  --accent:#111827; --accent-ink:#ffffff; --accent-soft:#fcebe5; --coral:#f2795b; --coral-text:#b4462a;
+  --warn:#9a5a00; --warn-soft:#fbeed6; --crit:#a3262a; --crit-soft:#f8e0e0; --good:#2c6e2f; --good-soft:#e1f0df;
+  --f-display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#0d121c; --surface:#161d2a; --sunk:#1c2433; --line:#273041; --ink:#eef0f4; --muted:#a9b0be;
+  --accent:#eef0f4; --accent-ink:#0d121c; --accent-soft:#2a1b18; --coral:#f2795b; --coral-text:#f59a82;
+  --warn:#f0b35a; --warn-soft:#3a2b14; --crit:#f08a8c; --crit-soft:#3d1c1e; --good:#8fd28f; --good-soft:#1d3320}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+[hidden]{display:none!important}
+.demo{background:var(--warn-soft);color:var(--ink);border-bottom:1px solid var(--warn);text-align:center;font-size:12.5px;padding:6px 12px}
+.demo b{color:var(--warn)}
+header{border-top:3px solid var(--coral);position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:9px;margin:0;font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:-.03em;line-height:1}
+.brand svg{flex:0 0 auto}
+.brand .ring{stroke:var(--ink)}
+.brand .sub{font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.brand .sub::before{content:"";display:inline-block;width:1px;height:16px;background:var(--line);margin:0 9px 0 2px;vertical-align:-2px}
+.tagline{font-size:12px;color:var(--muted);margin:0;letter-spacing:.02em}
+@media (max-width:640px){.tagline{display:none}}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{font:500 13px var(--f-body);background:none;border:0;color:var(--muted);padding:6px 10px;border-radius:999px;cursor:pointer}
+nav button[aria-current="page"]{background:var(--accent-soft);color:var(--coral-text);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+button{font-family:var(--f-body)}
+.btn{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--crit);border-color:var(--crit)}
+.btn.small{padding:4px 9px;font-size:12px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+main{padding-block:20px 48px;display:grid;gap:20px}
+.funnel{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.stage{flex:0 0 auto;display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;cursor:pointer;color:var(--ink);min-width:104px}
+.stage b{font:500 20px var(--f-mono);font-variant-numeric:tabular-nums}
+.stage small{color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.stage.on{border-color:var(--coral);box-shadow:inset 0 -3px 0 var(--coral)}
+h2{font-family:var(--f-display);font-weight:700;font-size:16px;margin:0}
+.section{display:grid;gap:10px;min-width:0}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:12.5px;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.list li:first-child{border-top:0}
+.list li:hover{background:var(--sunk)}
+.list .t{font-weight:600}
+.list .s{color:var(--muted);font-size:12.5px;grid-column:1/-1}
+.empty{padding:18px 14px;color:var(--muted);font-size:13px}
+.empty strong{color:var(--ink);display:block;margin-bottom:2px}
+.date{font:12.5px var(--f-mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.date.over{color:var(--crit);font-weight:500}
+.date.today{color:var(--warn);font-weight:500}
+.pill{display:inline-block;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--ink);white-space:nowrap}
+.pill.won{background:var(--good-soft);color:var(--good)}
+.pill.hot{background:var(--accent-soft);color:var(--ink)}
+.pill.cold{color:var(--muted)}
+.pill.High{background:var(--good-soft);color:var(--good)}
+.pill.Medium{background:var(--warn-soft);color:var(--warn)}
+.pill.Low{color:var(--muted)}
+.fit{font:500 12.5px var(--f-mono);font-variant-numeric:tabular-nums}
+.fit.hi{color:var(--good)} .fit.mid{color:var(--warn)} .fit.lo{color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+input,select,textarea{font:14px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;min-width:0}
+textarea{resize:vertical;min-height:64px}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th{font:500 11px var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--sunk)}
+td .sub{color:var(--muted);font-size:12.5px}
+.notice{background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);border-radius:var(--r);padding:10px 14px;font-size:13px}
+.statline{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px}
+.statline b{color:var(--ink);font-family:var(--f-mono);font-weight:500}
+.scrim{position:fixed;inset:0;background:rgba(10,20,24,.45);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--surface);z-index:21;border-left:1px solid var(--line);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dbody{overflow-y:auto;padding:16px 18px 24px;display:grid;gap:18px}
+.dfoot{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+legend{font:500 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding:0}
+label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+label.full{grid-column:1/-1}
+label.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13.5px}
+@media (max-width:480px){fieldset{grid-template-columns:1fr}}
+.touches{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.touches li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.touches .k{font:12px var(--f-mono);color:var(--muted)}
+.touchform{display:grid;grid-template-columns:130px 120px 1fr auto;gap:8px;align-items:end}
+@media (max-width:560px){.touchform{grid-template-columns:1fr 1fr}.touchform .tn{grid-column:1/-1}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:var(--r);font-size:13px;z-index:30}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
+</style></head>
+<body>
+<div class="demo"><b>DEMO</b> · Sample data only. Every firm, person and event here is made up.</div>
+<header>
+  <div class="wrap bar">
+    <div style="display:grid;gap:3px">
+      <h1 class="brand"><svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><path class="ring" d="M82.51 40.06 A34 34 0 1 1 59.94 17.49" fill="none" stroke-width="13" stroke-linecap="round"/><circle cx="74.04" cy="25.96" r="8.5" fill="#f2795b"/></svg>Paxros<span class="sub">Pipeline Demo</span></h1>
+      <p class="tagline">AI done right. Work made human.</p>
+    </div>
+    <nav aria-label="Views">
+      <button data-view="today" aria-current="page">Today</button>
+      <button data-view="firms">Firms</button>
+      <button data-view="walkins">Walk-ins</button>
+      <button data-view="events">Events</button>
+    </nav>
+    <div class="actions">
+      <button class="btn primary" id="addFirm">Add firm</button>
+      <button class="btn" id="addEvent">Add event</button>
+      <button class="btn" id="exportFirms">Back up firms (CSV)</button>
+      <button class="btn" id="exportEvents">Back up events (CSV)</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="main">
+    <p class="notice" id="dbNotice" hidden>The demo data couldn't load in this view. Open this page from claude.ai while signed in.</p>
+    <div class="funnel" id="funnel" aria-label="Pipeline by stage"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dtitle"></aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const STAGES=["Identified","Contacted","Conversation","Opportunity Session","Diagnostic proposed","Diagnostic won","Retainer","Champion Support","Nurture","Not a fit"];
+const SOURCES=["Signal Engine","Walk-in","Event","Referral","Speaking","LinkedIn","Inbound","Past client","Partner"];
+const TOUCH_TYPES=["Email","Text","Call","Visit","Event","LinkedIn","Meeting","Note"];
+const EVENT_STATUS=["Suggested","Registered","Attended","Skipped"];
+
+let db=null, downloads=null, firms=[], events=[], view="today", stageFilter="";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toLocaleDateString("en-CA");
+const addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toLocaleDateString("en-CA")};
+const fmtDate=d=>{if(!d)return"";const x=new Date(d+"T12:00:00");return isNaN(x)?esc(d):x.toLocaleDateString("en-US",{month:"short",day:"numeric"})};
+const dateCls=d=>!d?"":d<today()?"over":d===today()?"today":"";
+const fitCls=n=>n>=12?"hi":n>=8?"mid":"lo";
+const fitLabel=n=>n>=12?"Call this week":n>=8?"Nurture":"Deprioritize";
+const stagePill=s=>{const c=["Diagnostic won","Retainer","Champion Support"].includes(s)?"won":["Conversation","Opportunity Session","Diagnostic proposed"].includes(s)?"hot":["Nurture","Not a fit"].includes(s)?"cold":"";return `<span class="pill ${c}">${esc(s||"Identified")}</span>`};
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+
+function render(){
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===view?"page":"false"));
+  const counts=Object.fromEntries(STAGES.map(s=>[s,0]));firms.forEach(f=>counts[f.stage||"Identified"]=(counts[f.stage||"Identified"]||0)+1);
+  $("#funnel").innerHTML=STAGES.map(s=>`<button class="stage ${stageFilter===s&&view==="firms"?"on":""}" data-stage="${esc(s)}"><b>${counts[s]||0}</b><small>${esc(s)}</small></button>`).join("");
+  $("#view").innerHTML=view==="today"?renderToday():view==="firms"?renderFirms():view==="walkins"?renderWalkins():renderEvents();
+  if(view==="firms"){const q=$("#q");if(q&&renderFirms.focus){q.focus();q.setSelectionRange(q.value.length,q.value.length);renderFirms.focus=false}}
+}
+function renderQuiet(){const y=scrollY;render();scrollTo(0,y)}
+function firmLine(f){return `<li data-firm="${esc(f.id)}"><span class="t">${esc(f.name)}</span><span class="date ${dateCls(f.nextDate)}">${f.nextDate?fmtDate(f.nextDate):""}</span><span class="s">${esc(f.nextStep||"No next step set")} · ${esc(f.stage||"Identified")}</span></li>`}
+function emptyBlock(title,body){return `<div class="empty"><strong>${title}</strong>${body}</div>`}
+function renderToday(){
+  const t=today(), wk=addDays(t,7), open=firms.filter(f=>!["Retainer","Champion Support","Not a fit"].includes(f.stage));
+  const due=open.filter(f=>f.nextDate&&f.nextDate<=t).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+  const soon=open.filter(f=>f.nextDate&&f.nextDate>t&&f.nextDate<=wk).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+  const noNext=open.filter(f=>!f.nextDate&&f.stage!=="Nurture");
+  const evs=events.filter(e=>e.date>=t&&e.date<=addDays(t,30)&&e.status!=="Skipped").sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const visits=firms.filter(f=>f.visit&&!["Retainer","Champion Support","Not a fit"].includes(f.stage));
+  const retainers=firms.filter(f=>f.stage==="Retainer").length, sessions=firms.filter(f=>f.stage==="Opportunity Session").length;
+  return `<div class="section">
+    <div class="statline"><span><b>${open.length}</b> open firms</span><span><b>${due.length}</b> due or overdue</span><span><b>${sessions}</b> sessions in play</span><span><b>${retainers}</b> of 5 retainers</span></div>
+  </div>
+  <div class="grid2">
+    <section class="section"><div class="section-head"><h2>Follow up now</h2><p class="hint">Due today or overdue</p></div>
+      <div class="panel">${due.length?`<ul class="list">${due.map(firmLine).join("")}</ul>`:emptyBlock("Nothing due.","When a firm's next step date arrives, it shows up here.")}</div>
+      ${noNext.length?`<p class="hint">${noNext.length} open firm${noNext.length>1?"s have":" has"} no next step date. Every firm needs one.</p>`:""}
+    </section>
+    <section class="section"><div class="section-head"><h2>Next 7 days</h2></div>
+      <div class="panel">${soon.length?`<ul class="list">${soon.map(firmLine).join("")}</ul>`:emptyBlock("A clear week.","Scheduled next steps for the coming week appear here.")}</div>
+    </section>
+    <section class="section"><div class="section-head"><h2>Events, next 30 days</h2><button class="btn small" data-go="events">All events</button></div>
+      <div class="panel">${evs.length?`<ul class="list">${evs.map(e=>`<li data-event="${esc(e.id)}"><span class="t">${esc(e.name)}</span><span class="date">${fmtDate(e.date)}</span><span class="s">${esc(e.location||"")} · <span class="pill ${esc(e.fit||"")}">${esc(e.fit||"Unrated")}</span> · ${esc(e.status||"Suggested")}</span></li>`).join("")}</ul>`:emptyBlock("No events yet.","Add an event to track networking opportunities.")}</div>
+    </section>
+    <section class="section"><div class="section-head"><h2>Walk-in candidates</h2><button class="btn small" data-go="walkins">Visit list</button></div>
+      <div class="panel">${visits.length?`<ul class="list">${visits.slice(0,6).map(firmLine).join("")}</ul>`:emptyBlock("No visit candidates yet.","Firms flagged for a walk-in research visit appear here, each with a brief.")}</div>
+    </section>
+  </div>`;
+}
+function filteredFirms(){
+  const q=($("#q")?.value??renderFirms.q??"").toLowerCase(), src=$("#fSource")?.value??renderFirms.src??"";
+  renderFirms.q=q;renderFirms.src=src;
+  return firms.filter(f=>(!stageFilter||(f.stage||"Identified")===stageFilter)&&(!src||f.source===src)&&(!q||[f.name,f.industry,f.city,f.contactName,f.signals].join(" ").toLowerCase().includes(q)))
+    .sort((a,b)=>(a.nextDate||"9999").localeCompare(b.nextDate||"9999")||String(a.name).localeCompare(String(b.name)));
+}
+function renderFirms(){
+  const rows=filteredFirms();
+  return `<section class="section">
+    <div class="section-head"><h2>Firms${stageFilter?` · ${esc(stageFilter)}`:""}</h2>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search firms, contacts, signals" value="${esc(renderFirms.q||"")}" aria-label="Search">
+        <select id="fStage" aria-label="Stage"><option value="">All stages</option>${STAGES.map(s=>`<option ${s===stageFilter?"selected":""}>${esc(s)}</option>`).join("")}</select>
+        <select id="fSource" aria-label="Source"><option value="">All sources</option>${SOURCES.map(s=>`<option ${s===renderFirms.src?"selected":""}>${esc(s)}</option>`).join("")}</select>
+      </div></div>
+    <div class="panel">${firms.length?`<div class="tablebox"><table>
+      <thead><tr><th>Firm</th><th>Stage</th><th>Fit</th><th>Next step</th><th>Contact</th><th>Source</th></tr></thead>
+      <tbody>${rows.map(f=>`<tr data-firm="${esc(f.id)}">
+        <td><strong>${esc(f.name)}</strong><div class="sub">${esc([f.industry,f.city,f.employees?f.employees+" staff":""].filter(Boolean).join(" · "))}</div></td>
+        <td>${stagePill(f.stage)}</td>
+        <td>${f.fitScore?`<span class="fit ${fitCls(+f.fitScore)}">${esc(f.fitScore)}/15</span>`:`<span class="sub">–</span>`}</td>
+        <td>${esc(f.nextStep||"")}<div class="date ${dateCls(f.nextDate)}">${f.nextDate?fmtDate(f.nextDate):"No date"}</div></td>
+        <td>${esc(f.contactName||"")}<div class="sub">${esc(f.contactRole||"")}</div></td>
+        <td class="sub">${esc(f.source||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="sub">No firms match these filters.</td></tr>`}</tbody></table></div>`
+      :emptyBlock("The demo pipeline is empty.","Add a firm yourself with Add firm.")}</div>
+  </section>`;
+}
+function renderWalkins(){
+  const v=firms.filter(f=>f.visit&&!["Retainer","Champion Support","Not a fit"].includes(f.stage));
+  return `<section class="section">
+    <div class="section-head"><h2>Walk-in visit list</h2><p class="hint">Goal of each visit: a name, and a booked 15-minute interview.</p></div>
+    <div class="grid2">${v.length?v.map(f=>`<article class="panel" data-firm="${esc(f.id)}" style="cursor:pointer;padding:14px;display:grid;gap:8px">
+      <div class="section-head"><h2>${esc(f.name)}</h2>${f.fitScore?`<span class="fit ${fitCls(+f.fitScore)}">${esc(f.fitScore)}/15</span>`:""}</div>
+      <div class="sub" style="color:var(--muted)">${esc([f.industry,f.city,f.employees?f.employees+" staff":""].filter(Boolean).join(" · "))}</div>
+      ${f.signals?`<div><span class="pill">Signal</span> ${esc(f.signals)}</div>`:""}
+      ${f.hypothesis?`<div><span class="pill hot">Likely pain</span> ${esc(f.hypothesis)}</div>`:""}
+      ${f.matchingWin?`<div><span class="pill won">Your matching win</span> ${esc(f.matchingWin)}</div>`:""}
+      <div class="hint">Ask for: ${esc(f.contactRole||"the person who runs operations")}${f.contactName?` (${esc(f.contactName)})`:""}</div>
+    </article>`).join(""):`<div class="panel">${emptyBlock("No firms flagged for a visit.","Open a firm and tick “Walk-in candidate” to add it here.")}</div>`}</div>
+  </section>`;
+}
+function renderEvents(){
+  const t=today(), up=events.filter(e=>(e.date||"")>=t).sort((a,b)=>(a.date||"").localeCompare(b.date||"")), past=events.filter(e=>(e.date||"")<t).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const table=list=>`<div class="tablebox"><table><thead><tr><th>Date</th><th>Event</th><th>Where</th><th>Fit</th><th>Why go</th><th>Status</th></tr></thead><tbody>${list.map(e=>`<tr data-event="${esc(e.id)}">
+    <td class="date">${fmtDate(e.date)}${e.time?`<div>${esc(e.time)}</div>`:""}</td>
+    <td><strong>${esc(e.name)}</strong><div class="sub">${esc(e.organizer||"")}${e.cost?` · ${esc(e.cost)}`:""}</div></td>
+    <td>${esc(e.location||"")}</td><td><span class="pill ${esc(e.fit||"")}">${esc(e.fit||"Unrated")}</span></td>
+    <td class="sub">${esc(e.why||"")}</td>
+    <td><select data-status="${esc(e.id)}" data-stop aria-label="Status">${EVENT_STATUS.map(s=>`<option ${s===(e.status||"Suggested")?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>`;
+  return `<section class="section"><div class="section-head"><h2>Upcoming events</h2><p class="hint">Pick 2–4 high-fit events a month.</p></div>
+    <div class="panel">${up.length?table(up):emptyBlock("No upcoming events.","Add an event to track networking opportunities.")}</div></section>
+    ${past.length?`<section class="section"><h2>Past events</h2><div class="panel">${table(past)}</div></section>`:""}`;
+}
+
+function openDrawer(html){const d=$("#drawer");d.innerHTML=html;d.hidden=false;$("#scrim").hidden=false;d.querySelector("input,select,textarea")?.focus()}
+function closeDrawer(){$("#drawer").hidden=true;$("#scrim").hidden=true;$("#drawer").innerHTML=""}
+const field=(id,label,val,type="text",cls="")=>`<label class="${cls}">${label}<input id="${id}" name="${id}" type="${type}" value="${esc(val??"")}"></label>`;
+const area=(id,label,val,cls="full")=>`<label class="${cls}">${label}<textarea id="${id}" name="${id}">${esc(val??"")}</textarea></label>`;
+const pick=(id,label,opts,val,cls="")=>`<label class="${cls}">${label}<select id="${id}" name="${id}">${opts.map(o=>`<option ${o===val?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
+function firmForm(f={}){
+  const isNew=!f.id, tl=(f.touches||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  openDrawer(`<div class="dhead"><h2 id="dtitle">${isNew?"Add firm":esc(f.name)}</h2><button class="btn small" data-close>Close</button></div>
+  <form class="dbody" id="firmForm" data-id="${esc(f.id||"")}">
+    <fieldset><legend>Firm</legend>
+      ${field("name","Firm name",f.name,"text","full")}${field("industry","Industry",f.industry)}${field("city","City",f.city)}
+      ${field("employees","Staff (approx.)",f.employees,"number")}${field("website","Website",f.website,"url")}
+      ${pick("stage","Stage",STAGES,f.stage||"Identified")}${pick("source","Source",SOURCES,f.source||"Signal Engine")}
+      <label>Fit score (5–15)<input id="fitScore" name="fitScore" type="number" min="5" max="15" value="${esc(f.fitScore??"")}"></label>
+      <label class="check"><input id="visit" name="visit" type="checkbox" ${f.visit?"checked":""}> Walk-in candidate</label>
+    </fieldset>
+    <fieldset><legend>Why now</legend>
+      ${area("signals","Buying signal",f.signals)}${area("hypothesis","Likely bottleneck",f.hypothesis)}${field("matchingWin","Your matching win",f.matchingWin,"text","full")}
+    </fieldset>
+    <fieldset><legend>Contact</legend>
+      ${field("contactName","Name",f.contactName)}${field("contactRole","Role",f.contactRole)}
+      ${field("contactEmail","Email",f.contactEmail,"email")}${field("contactPhone","Phone",f.contactPhone,"tel")}
+      ${field("contactLinkedIn","LinkedIn URL",f.contactLinkedIn,"url","full")}
+    </fieldset>
+    <fieldset><legend>Next step</legend>
+      ${field("nextStep","What happens next",f.nextStep,"text","full")}${field("nextDate","By",f.nextDate,"date")}
+    </fieldset>
+    <fieldset><legend>Notes</legend>${area("notes","Notes",f.notes)}</fieldset>
+    ${isNew?"":`<section style="display:grid;gap:10px"><legend>Touch log</legend>
+      <div class="touchform">
+        <label>Date<input id="tDate" type="date" value="${today()}"></label>
+        <label>Type<select id="tType">${TOUCH_TYPES.map(t=>`<option>${t}</option>`).join("")}</select></label>
+        <label class="tn">What happened<input id="tNote" type="text" placeholder="Left a one-pager with front desk"></label>
+        <button type="button" class="btn" id="logTouch">Log touch</button>
+      </div>
+      ${tl.length?`<ul class="touches">${tl.map(t=>`<li><span class="k">${fmtDate(t.date)} · ${esc(t.type)}</span><span>${esc(t.note)}</span></li>`).join("")}</ul>`:`<p class="hint">No touches logged yet.</p>`}
+    </section>`}
+  </form>
+  <div class="dfoot"><button class="btn primary" form="firmForm" type="submit">${isNew?"Add firm":"Save changes"}</button>
+    ${isNew?"":`<button class="btn danger" id="delFirm" type="button">Delete firm</button>`}
+    ${f.fitScore?`<span class="hint" style="align-self:center">Fit ${esc(f.fitScore)}/15 · ${fitLabel(+f.fitScore)}</span>`:""}</div>`);
+}
+function eventForm(e={}){
+  const isNew=!e.id;
+  openDrawer(`<div class="dhead"><h2 id="dtitle">${isNew?"Add event":esc(e.name)}</h2><button class="btn small" data-close>Close</button></div>
+  <form class="dbody" id="eventForm" data-id="${esc(e.id||"")}">
+    <fieldset><legend>Event</legend>
+      ${field("eName","Event name",e.name,"text","full")}${field("eDate","Date",e.date,"date")}${field("eTime","Time",e.time)}
+      ${field("eLocation","Location",e.location)}${field("eOrganizer","Organizer",e.organizer)}
+      ${field("eUrl","Event page",e.url,"url","full")}${field("eCost","Cost",e.cost)}
+      ${pick("eFit","Fit",["High","Medium","Low"],e.fit||"Medium")}${pick("eStatus","Status",EVENT_STATUS,e.status||"Suggested")}
+      ${area("eWhy","Why go",e.why)}
+    </fieldset>
+  </form>
+  <div class="dfoot"><button class="btn primary" form="eventForm" type="submit">${isNew?"Add event":"Save changes"}</button>${isNew?"":`<button class="btn danger" id="delEvent" type="button">Delete event</button>`}</div>`);
+}
+
+function needDb(){if(!db){toast("Saving needs the data store. Open this page from claude.ai.");return false}return true}
+async function saveFirm(form){
+  if(!needDb())return;
+  const v=id=>form.querySelector("#"+id)?.value.trim()??"";
+  if(!v("name")){toast("Add a firm name first.");return}
+  const id=form.dataset.id, prev=firms.find(f=>f.id===id)||{};
+  const body={...JSON.parse(JSON.stringify(prev)),name:v("name"),industry:v("industry"),city:v("city"),employees:v("employees"),website:v("website"),stage:v("stage"),source:v("source"),
+    fitScore:v("fitScore")?Math.max(5,Math.min(15,+v("fitScore"))):"",visit:form.querySelector("#visit").checked,signals:v("signals"),hypothesis:v("hypothesis"),matchingWin:v("matchingWin"),
+    contactName:v("contactName"),contactRole:v("contactRole"),contactEmail:v("contactEmail"),contactPhone:v("contactPhone"),contactLinkedIn:v("contactLinkedIn"),
+    nextStep:v("nextStep"),nextDate:v("nextDate"),notes:v("notes"),updatedAt:new Date().toISOString()};
+  delete body.id; body.touches=body.touches||[]; body.createdAt=body.createdAt||body.updatedAt;
+  try{ if(id) await db.collection("firms").doc(id).set(body); else await db.collection("firms").add(body);
+    closeDrawer(); toast(id?"Saved":"Firm added"); }catch(e){toast(writeErr(e))}
+}
+async function logTouch(){
+  const form=$("#firmForm"), id=form.dataset.id, f=firms.find(x=>x.id===id); if(!f||!needDb())return;
+  const note=$("#tNote").value.trim(); if(!note){toast("Describe the touch first.");return}
+  const touches=[...(f.touches||[]).map(t=>({...t})),{date:$("#tDate").value||today(),type:$("#tType").value,note}];
+  try{await db.collection("firms").doc(id).update({touches,lastTouch:$("#tDate").value||today(),updatedAt:new Date().toISOString()});
+    toast("Touch logged"); firmForm({...f,touches}); }catch(e){toast(writeErr(e))}
+}
+async function saveEvent(form){
+  if(!needDb())return;
+  const v=id=>form.querySelector("#"+id)?.value.trim()??"";
+  if(!v("eName")){toast("Add an event name first.");return}
+  const id=form.dataset.id, body={name:v("eName"),date:v("eDate"),time:v("eTime"),location:v("eLocation"),organizer:v("eOrganizer"),url:v("eUrl"),cost:v("eCost"),fit:v("eFit"),status:v("eStatus"),why:v("eWhy"),updatedAt:new Date().toISOString()};
+  try{ if(id) await db.collection("events").doc(id).set(body); else await db.collection("events").add(body);
+    closeDrawer(); toast(id?"Saved":"Event added"); }catch(e){toast(writeErr(e))}
+}
+function writeErr(e){return e?.code==="quota_exceeded"?"The pipeline is full. Delete old records to add more.":e?.code==="invalid_argument"?"You don't have permission to change this pipeline.":"Couldn't save. Try again in a moment."}
+function confirmDelete(btn,fn){if(btn.dataset.armed){fn();return}btn.dataset.armed="1";btn.textContent="Click again to delete";setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=btn.id==="delFirm"?"Delete firm":"Delete event"}},4000)}
+
+function csv(rows,cols){const q=x=>{const s=String(x??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};return [cols.join(","),...rows.map(r=>cols.map(c=>q(r[c])).join(","))].join("\n")}
+async function exportCsv(kind){
+  if(!downloads){toast("Downloads aren't available in this view.");return}
+  const rows=kind==="firms"?firms.map(f=>({...f,touches:(f.touches||[]).map(t=>`${t.date} ${t.type}: ${t.note}`).join(" | ")})):events;
+  const cols=kind==="firms"?["name","industry","city","employees","website","stage","source","fitScore","visit","signals","hypothesis","matchingWin","contactName","contactRole","contactEmail","contactPhone","contactLinkedIn","nextStep","nextDate","lastTouch","touches","notes","createdAt","updatedAt"]
+    :["name","date","time","location","organizer","url","cost","fit","status","why"];
+  if(!rows.length){toast(`No ${kind} to back up yet.`);return}
+  try{await downloads.save({filename:`paxros-demo-${kind}-${today()}.csv`,data:csv(rows,cols)});toast("Backup saved.")}
+  catch(e){if(e?.code==="declined")return;toast(e?.code==="rate_limited"?"A save prompt is already open.":"Couldn't create the backup file.")}
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.closest("[data-stop]"))return;
+  const nb=t.closest("nav button");if(nb){view=nb.dataset.view;if(view!=="firms")stageFilter="";render();return}
+  const go=t.closest("[data-go]");if(go){view=go.dataset.go;render();return}
+  const st=t.closest(".stage");if(st){stageFilter=stageFilter===st.dataset.stage&&view==="firms"?"":st.dataset.stage;view="firms";render();return}
+  if(t.closest("[data-close]")||t.id==="scrim"){closeDrawer();return}
+  if(t.id==="addFirm")return firmForm();
+  if(t.id==="addEvent")return eventForm();
+  if(t.id==="exportFirms")return exportCsv("firms");
+  if(t.id==="exportEvents")return exportCsv("events");
+  if(t.id==="logTouch")return logTouch();
+  if(t.id==="delFirm")return confirmDelete(t,async()=>{try{await db.collection("firms").doc($("#firmForm").dataset.id).delete();closeDrawer();toast("Firm deleted")}catch(err){toast(writeErr(err))}});
+  if(t.id==="delEvent")return confirmDelete(t,async()=>{try{await db.collection("events").doc($("#eventForm").dataset.id).delete();closeDrawer();toast("Event deleted")}catch(err){toast(writeErr(err))}});
+  const fr=t.closest("[data-firm]");if(fr){const f=firms.find(x=>x.id===fr.dataset.firm);if(f)firmForm(f);return}
+  const er=t.closest("[data-event]");if(er){const ev=events.find(x=>x.id===er.dataset.event);if(ev)eventForm(ev);return}
+});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="firmForm")saveFirm(e.target);if(e.target.id==="eventForm")saveEvent(e.target)});
+document.addEventListener("input",e=>{if(e.target.id==="q"){renderFirms.focus=true;render()}});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="fStage"){stageFilter=e.target.value;render()}
+  if(e.target.id==="fSource"){renderFirms.src=e.target.value;render()}
+  if(e.target.dataset.status&&needDb()){try{await db.collection("events").doc(e.target.dataset.status).update({status:e.target.value,updatedAt:new Date().toISOString()});toast("Status updated")}catch(err){toast(writeErr(err))}}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#drawer").hidden)closeDrawer()});
+
+render();
+(async()=>{
+  const c=window.claude;
+  if(!c||!c.use){$("#dbNotice").hidden=false;return}
+  [db,downloads]=await Promise.all([c.use("db"),c.use("downloads")]);
+  if(!downloads){$("#exportFirms").hidden=true;$("#exportEvents").hidden=true}
+  if(!db){$("#dbNotice").hidden=false;return}
+  const fail=()=>{$("#dbNotice").hidden=false};
+  db.collection("firms").onSnapshot(s=>{firms=s.docs.map(d=>({id:d.id,...d.data()}));if($("#drawer").hidden)render();else renderQuiet()},fail);
+  db.collection("events").onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));if($("#drawer").hidden)render();else renderQuiet()},fail);
+})();
+</script>
+</body></html>
